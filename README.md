@@ -1,8 +1,8 @@
 # Indic Smart Turn
 
-End-of-turn detection for English and eleven Indian languages: Hindi, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Punjabi, Odia and Assamese. A voice agent has to decide at every pause whether the user has finished speaking. Indic Smart Turn makes that decision from the audio alone and runs on one CPU core in under 50 ms.
+End-of-turn detection for English and eleven Indian languages: Hindi, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Punjabi, Odia and Assamese. A voice agent has to decide at every pause whether the user has finished speaking. Indic Smart Turn makes that decision from the audio alone and runs on one CPU core: about 45 ms on a MacBook and about 120 ms on an x86 server core for the base int8 file.
 
-It is built with the [Pipecat Smart Turn v3](https://github.com/pipecat-ai/smart-turn) recipe from Whisper weights and trained mostly on real Indian phone conversations from IndicVoices and TamilEOT, plus Pipecat's own data. It loads in Pipecat's `LocalSmartTurnAnalyzerV3` with a one-line change.
+It is built with the [Pipecat Smart Turn v3](https://github.com/pipecat-ai/smart-turn) recipe from Whisper weights. The training data includes real Indian phone conversations from IndicVoices and TamilEOT, and Pipecat's own data. The base model also uses role-played English bank calls from HarperValleyBank. It loads in Pipecat's `LocalSmartTurnAnalyzerV3` with a one-line change.
 
 - **Models:** [adimyth/indic-smart-turn](https://huggingface.co/adimyth/indic-smart-turn)
 - **Data:** [adimyth/indic-smart-turn-data](https://huggingface.co/datasets/adimyth/indic-smart-turn-data)
@@ -10,9 +10,23 @@ It is built with the [Pipecat Smart Turn v3](https://github.com/pipecat-ai/smart
 
 <video src="https://huggingface.co/adimyth/indic-smart-turn/resolve/main/pause-test.mp4" controls muted width="100%"></video>
 
-## Results
+## Results on LiveKit's eot-bench
+
+[eot-bench](https://github.com/livekit/eot-bench) measures how a voice agent would behave in real conversations with people. The number is how many of 100 mid-sentence pauses the agent would interrupt at an average reply delay of 300 ms. Lower is better. These are our own runs with LiveKit's tool on every English and Hindi turn, submitted to the leaderboard in [pull request 47](https://github.com/livekit/eot-bench/pull/47).
+
+| Base fp32 | English | Hindi |
+|---|---:|---:|
+| Asked at 0.2 s and again every 0.1 s while the silence continues | 27.0 | 15.9 |
+| Asked once, 0.2 s into the pause | 31.6 | 20.5 |
+| Earlier release, asked again every 0.1 s | 35.8 | 27.4 |
+
+Asking again while the user stays silent is worth doing in your own agent too. No eot-bench audio was used for training. About 27 model variants were scored on it during development, so expect slightly weaker results on new data.
+
+## Accuracy on the public test set
 
 Accuracy at the 0.5 threshold on the same speaker-disjoint test clips, with ROC-AUC at the end of each row. Smart Turn v3.2 ships as a whisper-tiny in two files, int8 for CPU and fp32 for GPU, so each group compares with the v3.2 file of the same precision.
+
+Compared with the earlier base release, the base int8 file averages 87.0% against 87.6% over the twelve languages at the 0.5 threshold, with the largest drops in Tamil (-5.2 points), Kannada (-2.9) and Bengali (-1.0). For Tamil, use a threshold of 0.32, chosen on practice clips: accuracy on the test clips rises from about 81% to 84% for both base files. The earlier base release scored about 87% there and stays available on Hugging Face under the `v1` tag.
 
 ### Tiny int8 vs Smart Turn v3.2 int8
 
@@ -38,8 +52,6 @@ Same encoder size, precision and speed as the shipped CPU file.
 </picture>
 
 ### Base fp32 vs Smart Turn v3.2 fp32
-
-On the human-validated TamilEOT test it scores 85.9%, close to the paper's whisper-base result of 86.1%.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/figures/group4_base_fp32-dark.svg">
@@ -103,4 +115,5 @@ print("complete" if p > 0.5 else "incomplete", round(p, 3))
 - **Dataset `adimyth/indic-smart-turn-data`: CC BY 4.0**, because its audio comes from IndicVoices, which is CC BY 4.0. Credit AI4Bharat when you use it.
 - [Pipecat Smart Turn v3](https://github.com/pipecat-ai/smart-turn) by Pipecat / Daily: architecture, trainer and the v3.2 training data (CC BY 4.0).
 - [ai4bharat/IndicVoices](https://huggingface.co/datasets/ai4bharat/IndicVoices) by AI4Bharat: conversational audio (CC BY 4.0).
+- [HarperValleyBank](https://github.com/cricketclub/gridspace-stanford-harper-valley) by Gridspace and Stanford: role-played English bank calls (CC BY 4.0).
 - [santhosh-005/tamil-eot](https://huggingface.co/datasets/santhosh-005/tamil-eot): Tamil turn boundaries and the recipe this project follows (CC BY 4.0).
